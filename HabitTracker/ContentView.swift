@@ -1,55 +1,35 @@
-//
-//  ContentView.swift
-//  HabitTracker
-//
-//  Created by akram alex on 2026/5/7.
-//
-
 import SwiftUI
 import SwiftData
 
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query private var items: [Item]
+    @State private var selectedTab = 0
 
     var body: some View {
-        NavigationSplitView {
-            List {
-                ForEach(items) { item in
-                    NavigationLink {
-                        Text("Item at \(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))")
-                    } label: {
-                        Text(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))
-                    }
-                }
-                .onDelete(perform: deleteItems)
-            }
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    EditButton()
-                }
-                ToolbarItem {
-                    Button(action: addItem) {
-                        Label("Add Item", systemImage: "plus")
-                    }
-                }
-            }
-        } detail: {
-            Text("Select an item")
-        }
-    }
+        TabView(selection: $selectedTab) {
+            TodayView()
+                .tabItem { Label("今天", systemImage: "sun.max.fill") }
+                .tag(0)
 
-    private func addItem() {
-        withAnimation {
-            let newItem = Item(timestamp: Date())
-            modelContext.insert(newItem)
-        }
-    }
+            HabitsView()
+                .tabItem { Label("习惯", systemImage: "list.bullet") }
+                .tag(1)
 
-    private func deleteItems(offsets: IndexSet) {
-        withAnimation {
-            for index in offsets {
-                modelContext.delete(items[index])
+            HistoryView()
+                .tabItem { Label("回顾", systemImage: "calendar") }
+                .tag(2)
+        }
+        .tint(DesignSystem.AccentColor.mutedBlue.color)
+        .task {
+            SharingManager.shared.configure(
+                modelContext: modelContext,
+                userID: UserIdentity.shared.userID,
+                displayName: UserIdentity.shared.displayName
+            )
+        }
+        .onOpenURL { url in
+            if url.scheme == "habittracker" {
+                selectedTab = 0 // Switch to Today tab
             }
         }
     }
@@ -57,5 +37,5 @@ struct ContentView: View {
 
 #Preview {
     ContentView()
-        .modelContainer(for: Item.self, inMemory: true)
+        .modelContainer(PreviewHelper.sampleContainer)
 }
